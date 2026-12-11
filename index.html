@@ -7,15 +7,15 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#173e2c">
 
-<title>Breakfast with Santa V7</title>
+<title>Breakfast with Santa V10</title>
 
 <style>
+
 :root{
  --green:#173e2c;
  --red:#a6222c;
  --cream:#fff3dc;
  --gold:#d8b575;
- --lightgreen:#326347;
 }
 
 *{box-sizing:border-box}
@@ -189,10 +189,7 @@ video{
  font-size:15px;
  line-height:1.5;
  width:min(90vw,450px);
- padding:13px;
- background:#ffffff10;
- border:1px solid #d8b57555;
- border-radius:12px;
+ padding:10px;
 }
 
 .small{
@@ -235,12 +232,20 @@ input{
 }
 
 [hidden]{display:none!important}
+
+.backend-frame{
+ display:none;
+ width:0;
+ height:0;
+ border:0;
+}
+
 </style>
 </head>
 
 <body>
 
-<!-- WELCOME -->
+<!-- WELCOME SCREEN -->
 
 <section id="welcome" class="screen on">
 
@@ -265,10 +270,10 @@ input{
  <p>Capture a little Christmas magic!</p>
 
  <p class="small">
- Approved photos are stored privately by the
- event organizer. By continuing, you agree to
- this storage. A parent or guardian should
- approve photos of children.
+ Photos you choose to keep will be stored
+ privately by the event organizer.
+ A parent or guardian should approve
+ photos of children.
  </p>
 
  <button class="ghost" onclick="getHelp()">
@@ -278,7 +283,7 @@ input{
 </section>
 
 
-<!-- CAMERA -->
+<!-- CAMERA SCREEN -->
 
 <section id="camera" class="screen">
 
@@ -303,6 +308,7 @@ input{
   >
 
   <div id="countdown"></div>
+
   <div id="flash"></div>
 
  </div>
@@ -327,7 +333,7 @@ input{
 </section>
 
 
-<!-- REVIEW -->
+<!-- REVIEW SCREEN -->
 
 <section id="review" class="screen">
 
@@ -347,20 +353,16 @@ input{
   Retake
   </button>
 
-  <button onclick="approvePhoto()">
-  Approve Photo
+  <button onclick="keepPhoto()">
+  Keep Photo
   </button>
 
  </div>
 
- <p class="small">
- Your approved photo will be saved privately.
- </p>
-
 </section>
 
 
-<!-- DELIVERY -->
+<!-- DELIVERY SCREEN -->
 
 <section id="delivery" class="screen">
 
@@ -372,17 +374,7 @@ input{
   alt="Your finished Christmas photo"
  >
 
- <div id="uploadStatus" class="status">
- Preparing your photo...
- </div>
-
- <button
-  id="retryButton"
-  class="ghost"
-  onclick="uploadPhoto()"
- >
- Retry Photo Upload
- </button>
+ <p>How would you like your photo?</p>
 
  <button class="big" onclick="downloadPhoto()">
  Download Now
@@ -390,19 +382,39 @@ input{
 
  <button
   class="big alt"
+  id="sendLaterButton"
   onclick="openPhoneScreen()"
+  disabled
  >
  Send Later
  </button>
 
- <button class="ghost" onclick="finishSession()">
+ <div id="uploadStatus" class="status">
+ Saving your photo...
+ </div>
+
+ <button
+  id="retryPhotoButton"
+  class="ghost"
+  onclick="savePhotoInBackground()"
+  hidden
+ >
+ Retry Saving Photo
+ </button>
+
+ <button
+  id="doneButton"
+  class="ghost"
+  onclick="finishSession()"
+  disabled
+ >
  Done
  </button>
 
 </section>
 
 
-<!-- SEND LATER -->
+<!-- PHONE SCREEN -->
 
 <section id="phone" class="screen">
 
@@ -419,15 +431,23 @@ input{
   placeholder="(123) 456-7890"
  >
 
- <div id="phoneStatus" class="status">
- Your number will only be used for photo delivery.
- </div>
+ <p class="small">
+ Your number will only be used
+ to deliver your photo.
+ </p>
 
- <button class="big" onclick="submitPhone()">
+ <button
+  id="submitPhoneButton"
+  class="big"
+  onclick="submitPhone()"
+ >
  Submit
  </button>
 
+ <div id="phoneStatus" class="status"></div>
+
  <button
+  id="backButton"
   class="ghost"
   onclick="show('delivery')"
  >
@@ -437,7 +457,7 @@ input{
 </section>
 
 
-<!-- THANK YOU -->
+<!-- THANK YOU SCREEN -->
 
 <section id="complete" class="screen">
 
@@ -445,7 +465,9 @@ input{
 
  <h1>Merry Christmas!</h1>
 
- <p>Thank you for joining us at</p>
+ <p id="completeMessage">
+ Thank you for joining us at
+ </p>
 
  <h2>Breakfast with Santa</h2>
 
@@ -459,15 +481,28 @@ input{
 
 </section>
 
+
+<!-- PHOTO CANVAS -->
+
 <canvas id="canvas" hidden></canvas>
 
+<!-- Hidden backend frames are created
+     automatically by JavaScript. -->
+
 <script>
+
+// ======================================
+// SETTINGS
+// ======================================
 
 const BACKEND_URL =
 'https://script.google.com/macros/s/AKfycbznEtIzyegB0r2ShaIu0fjtrK_x9ykUp8uLOcLIEY4d9MHSduJT3MVr5o4YWoAIkuqJ/exec';
 
 const WIDTH = 1200;
 const HEIGHT = 1800;
+
+const MAX_ATTEMPTS = 3;
+const REQUEST_TIMEOUT = 30000;
 
 const video = document.getElementById('video');
 const overlay = document.getElementById('overlay');
@@ -476,13 +511,22 @@ const canvas = document.getElementById('canvas');
 let stream = null;
 let photoData = null;
 let photoId = null;
-let timer = null;
+
+let countdownTimer = null;
 let flashTimer = null;
-let receiptWindow = null;
-let pendingAction = null;
-let uploadConfirmed = false;
+
 let sessionVersion = 0;
 
+let photoSaved = false;
+let savingPhoto = false;
+let savingPhone = false;
+
+const pendingRequests = new Map();
+
+
+// ======================================
+// SCREEN NAVIGATION
+// ======================================
 
 function show(id){
 
@@ -499,12 +543,18 @@ function show(id){
 }
 
 
+// ======================================
+// CAMERA
+// ======================================
+
 function stopCamera(){
 
  if(stream){
+
   stream.getTracks().forEach(track=>{
    track.stop();
   });
+
  }
 
  stream = null;
@@ -526,6 +576,7 @@ async function startCamera(){
  document.getElementById('captureButton');
 
  button.disabled = true;
+
  status.textContent = 'Starting camera...';
 
  stopCamera();
@@ -536,7 +587,7 @@ async function startCamera(){
      !navigator.mediaDevices.getUserMedia){
 
    throw new Error(
-    'Please open this website in Safari over HTTPS.'
+    'Please open this website in Safari.'
    );
 
   }
@@ -585,13 +636,16 @@ async function startCamera(){
   stopCamera();
 
   status.textContent =
-  'Unable to start camera. Check Safari camera permissions. '
-  + error.message;
+  'Unable to start camera. Please check camera permissions.';
 
  }
 
 }
 
+
+// ======================================
+// COUNTDOWN
+// ======================================
 
 function takePhoto(){
 
@@ -609,7 +663,7 @@ function takePhoto(){
 
  countdown.textContent = seconds;
 
- timer = setInterval(()=>{
+ countdownTimer = setInterval(()=>{
 
   seconds--;
 
@@ -619,9 +673,9 @@ function takePhoto(){
 
   }else{
 
-   clearInterval(timer);
+   clearInterval(countdownTimer);
 
-   timer = null;
+   countdownTimer = null;
 
    countdown.textContent = '';
 
@@ -634,6 +688,10 @@ function takePhoto(){
 }
 
 
+// ======================================
+// CAPTURE PHOTO
+// ======================================
+
 function capturePhoto(){
 
  if(!video.videoWidth ||
@@ -641,7 +699,8 @@ function capturePhoto(){
     !overlay.naturalWidth){
 
   document.getElementById('cameraStatus')
-  .textContent = 'Camera is not ready. Please try again.';
+  .textContent =
+  'Camera is not ready. Please try again.';
 
   document.getElementById('captureButton')
   .disabled = false;
@@ -670,11 +729,7 @@ function capturePhoto(){
 
  ctx.fillRect(0,0,WIDTH,HEIGHT);
 
- // Draw the camera photo without mirroring.
-
  ctx.drawImage(video,x,y,w,h);
-
- // Add the transparent Christmas frame.
 
  ctx.drawImage(
   overlay,
@@ -683,17 +738,18 @@ function capturePhoto(){
  );
 
  photoData = canvas.toDataURL(
-  'image/jpeg',0.94
+  'image/jpeg',0.92
  );
 
  photoId = crypto.randomUUID();
 
- uploadConfirmed = false;
+ photoSaved = false;
 
  document.getElementById('reviewPhoto')
  .src = photoData;
 
- const flash = document.getElementById('flash');
+ const flash =
+ document.getElementById('flash');
 
  flash.style.opacity = '1';
 
@@ -714,139 +770,186 @@ function capturePhoto(){
 }
 
 
+// ======================================
+// RETAKE OR KEEP PHOTO
+// ======================================
+
 function retakePhoto(){
 
  photoData = null;
  photoId = null;
- uploadConfirmed = false;
+ photoSaved = false;
 
  startCamera();
 
 }
 
 
-function approvePhoto(){
+function keepPhoto(){
 
- if(!photoData)return;
+ if(!photoData || !photoId)return;
 
  document.getElementById('finalPhoto')
  .src = photoData;
 
+ document.getElementById('doneButton')
+ .disabled = true;
+
+ document.getElementById('sendLaterButton')
+ .disabled = true;
+
+ document.getElementById('retryPhotoButton')
+ .hidden = true;
+
  show('delivery');
 
- uploadPhoto();
+ // Save automatically without opening a tab.
+
+ savePhotoInBackground();
 
 }
 
 
-// =======================================
-// GOOGLE APPS SCRIPT CONNECTION
-// =======================================
+// ======================================
+// HIDDEN BACKGROUND CONNECTION
+// ======================================
 
 function sendToBackend(action,payload){
 
- if(receiptWindow && !receiptWindow.closed){
+ return new Promise((resolve,reject)=>{
 
-  receiptWindow.close();
+  const requestId = crypto.randomUUID();
 
- }
+  const frameName =
+  'backend_' + requestId.replace(/-/g,'');
 
- receiptWindow = window.open(
-  'about:blank',
-  'SantaReceipt'
- );
+  const frame =
+  document.createElement('iframe');
 
- if(!receiptWindow){
+  frame.name = frameName;
 
-  return false;
+  frame.className = 'backend-frame';
 
- }
+  frame.setAttribute('aria-hidden','true');
 
- pendingAction = action;
+  document.body.appendChild(frame);
 
- const form = document.createElement('form');
+  const form =
+  document.createElement('form');
 
- form.method = 'POST';
+  form.method = 'POST';
 
- form.action = BACKEND_URL;
+  form.action = BACKEND_URL;
 
- form.target = 'SantaReceipt';
+  form.target = frameName;
 
- form.style.display = 'none';
+  form.style.display = 'none';
 
- const fields = {
+  const fields = {
 
-  action:action,
+   action:action,
 
-  payload:JSON.stringify(payload)
+   payload:JSON.stringify({
 
- };
+    ...payload,
 
- Object.entries(fields).forEach(([key,value])=>{
+    requestId:requestId
 
-  const field = document.createElement('input');
+   })
 
-  field.type = 'hidden';
+  };
 
-  field.name = key;
+  Object.entries(fields)
+  .forEach(([key,value])=>{
 
-  field.value = value;
+   const input =
+   document.createElement('input');
 
-  form.appendChild(field);
+   input.type = 'hidden';
+
+   input.name = key;
+
+   input.value = value;
+
+   form.appendChild(input);
+
+  });
+
+  const timeout = setTimeout(()=>{
+
+   finishRequest(
+    requestId,
+    new Error('Save confirmation timed out.')
+   );
+
+  },REQUEST_TIMEOUT);
+
+  pendingRequests.set(requestId,{
+
+   action:action,
+
+   photoId:payload.photoId,
+
+   frame:frame,
+
+   timeout:timeout,
+
+   resolve:resolve,
+
+   reject:reject
+
+  });
+
+  document.body.appendChild(form);
+
+  try{
+
+   form.submit();
+
+  }catch(error){
+
+   finishRequest(requestId,error);
+
+  }finally{
+
+   form.remove();
+
+  }
 
  });
-
- document.body.appendChild(form);
-
- form.submit();
-
- form.remove();
-
- return true;
 
 }
 
 
-function uploadPhoto(){
+function finishRequest(requestId,error,data){
 
- if(!photoData || !photoId)return;
+ const request =
+ pendingRequests.get(requestId);
 
- const status =
- document.getElementById('uploadStatus');
+ if(!request)return;
 
- if(uploadConfirmed){
+ pendingRequests.delete(requestId);
 
-  status.textContent =
-  'Your photo has already been saved!';
+ clearTimeout(request.timeout);
 
-  return;
+ request.frame.remove();
 
- }
+ if(error){
 
- status.textContent =
- 'Uploading your photo. Please check the Google confirmation page.';
+  request.reject(error);
 
- const started = sendToBackend('savePhoto',{
+ }else{
 
-  photoId:photoId,
-
-  template:'vertical',
-
-  image:photoData
-
- });
-
- if(!started){
-
-  status.textContent =
-  'Safari blocked the upload window. Allow pop-ups and tap Retry Photo Upload.';
+  request.resolve(data);
 
  }
 
 }
 
 
-// Receive a confirmation from the Google receipt.
+// ======================================
+// BACKEND CONFIRMATION
+// ======================================
 
 window.addEventListener('message',event=>{
 
@@ -863,52 +966,174 @@ window.addEventListener('message',event=>{
 
  if(!data ||
     data.type !== 'SANTA_RECEIPT' ||
-    data.photoId !== photoId ||
-    data.action !== pendingAction){
+    !data.requestId){
 
   return;
 
  }
 
- if(data.action === 'savePhoto'){
+ const request =
+ pendingRequests.get(data.requestId);
 
-  uploadConfirmed = data.success === true;
+ if(!request)return;
 
-  document.getElementById('uploadStatus')
-  .textContent = uploadConfirmed
+ if(data.photoId !== request.photoId ||
+    data.action !== request.action){
 
-  ? 'Your photo was successfully saved!'
-
-  : 'Photo upload failed. Please retry.';
-
-  document.getElementById('retryButton')
-  .hidden = uploadConfirmed;
+  return;
 
  }
 
- if(data.action === 'savePhoneNumber'){
+ if(data.success === true){
 
-  document.getElementById('phoneStatus')
-  .textContent = data.success
+  finishRequest(
+   data.requestId,
+   null,
+   data
+  );
 
-  ? 'Your request was successfully recorded!'
+ }else{
 
-  : 'Unable to record your request. Please retry.';
+  finishRequest(
 
-  if(data.success){
+   data.requestId,
 
-   show('complete');
+   new Error(
+    data.message || 'Unable to save.'
+   )
 
-  }
+  );
 
  }
 
 });
 
 
-// =======================================
-// DOWNLOAD PHOTO
-// =======================================
+// ======================================
+// AUTOMATIC RETRIES
+// ======================================
+
+function wait(ms){
+
+ return new Promise(resolve=>{
+  setTimeout(resolve,ms);
+ });
+
+}
+
+
+async function sendWithRetry(action,payload){
+
+ let lastError;
+
+ for(let attempt=1;
+     attempt<=MAX_ATTEMPTS;
+     attempt++){
+
+  try{
+
+   return await sendToBackend(
+    action,
+    payload
+   );
+
+  }catch(error){
+
+   lastError = error;
+
+   if(attempt < MAX_ATTEMPTS){
+
+    await wait(1500 * attempt);
+
+   }
+
+  }
+
+ }
+
+ throw lastError;
+
+}
+
+
+// ======================================
+// SAVE PHOTO TO DRIVE AND SHEETS
+// ======================================
+
+async function savePhotoInBackground(){
+
+ if(!photoData ||
+    !photoId ||
+    savingPhoto ||
+    photoSaved){
+
+  return;
+
+ }
+
+ savingPhoto = true;
+
+ const version = sessionVersion;
+
+ const status =
+ document.getElementById('uploadStatus');
+
+ const retry =
+ document.getElementById('retryPhotoButton');
+
+ status.textContent = 'Saving your photo...';
+
+ retry.hidden = true;
+
+ try{
+
+  await sendWithRetry('savePhoto',{
+
+   photoId:photoId,
+
+   template:'vertical',
+
+   image:photoData
+
+  });
+
+  if(version !== sessionVersion)return;
+
+  photoSaved = true;
+
+  status.textContent = 'Your photo is saved!';
+
+  document.getElementById('doneButton')
+  .disabled = false;
+
+  document.getElementById('sendLaterButton')
+  .disabled = false;
+
+ }catch(error){
+
+  if(version !== sessionVersion)return;
+
+  status.textContent =
+  'Unable to confirm your photo was saved. Please retry or ask an attendant.';
+
+  retry.hidden = false;
+
+ }finally{
+
+  if(version === sessionVersion){
+
+   savingPhoto = false;
+
+  }
+
+ }
+
+}
+
+
+// ======================================
+// DOWNLOAD NOW
+// ======================================
 
 async function downloadPhoto(){
 
@@ -923,7 +1148,8 @@ async function downloadPhoto(){
 
   const binary = atob(base64);
 
-  const bytes = new Uint8Array(binary.length);
+  const bytes =
+  new Uint8Array(binary.length);
 
   for(let i=0;i<binary.length;i++){
 
@@ -932,17 +1158,22 @@ async function downloadPhoto(){
   }
 
   const blob = new Blob(
+
    [bytes],
+
    {type:'image/jpeg'}
+
   );
 
   const file = new File(
-   [blob],
-   filename,
-   {type:'image/jpeg'}
-  );
 
-  // Use the native iPad share sheet when supported.
+   [blob],
+
+   filename,
+
+   {type:'image/jpeg'}
+
+  );
 
   if(navigator.share &&
      navigator.canShare &&
@@ -968,8 +1199,6 @@ async function downloadPhoto(){
 
   }
 
-  // Standard download fallback.
-
   const url = URL.createObjectURL(blob);
 
   const link = document.createElement('a');
@@ -985,13 +1214,15 @@ async function downloadPhoto(){
   link.remove();
 
   setTimeout(()=>{
+
    URL.revokeObjectURL(url);
+
   },60000);
 
  }catch(error){
 
   alert(
-   'Unable to download. Please ask an attendant for assistance.'
+   'Unable to download. Please ask an attendant.'
   );
 
  }
@@ -999,27 +1230,34 @@ async function downloadPhoto(){
 }
 
 
-// =======================================
+// ======================================
 // SEND LATER
-// =======================================
+// ======================================
 
 function openPhoneScreen(){
 
- if(!photoId)return;
+ if(!photoSaved)return;
 
  document.getElementById('phoneNumber')
  .value = '';
 
  document.getElementById('phoneStatus')
- .textContent =
- 'Your number will only be used for photo delivery.';
+ .textContent = '';
+
+ document.getElementById('submitPhoneButton')
+ .disabled = false;
+
+ document.getElementById('backButton')
+ .disabled = false;
 
  show('phone');
 
 }
 
 
-function submitPhone(){
+async function submitPhone(){
+
+ if(!photoSaved || savingPhone)return;
 
  let phone =
  document.getElementById('phoneNumber')
@@ -1027,6 +1265,12 @@ function submitPhone(){
 
  const status =
  document.getElementById('phoneStatus');
+
+ const button =
+ document.getElementById('submitPhoneButton');
+
+ const back =
+ document.getElementById('backButton');
 
  if(phone.length === 11 &&
     phone.startsWith('1')){
@@ -1044,83 +1288,114 @@ function submitPhone(){
 
  }
 
+ savingPhone = true;
+
+ const version = sessionVersion;
+
+ button.disabled = true;
+
+ back.disabled = true;
+
  status.textContent =
- 'Submitting your request. Check the Google confirmation page.';
+ 'Saving your delivery request...';
 
- const started =
- sendToBackend('savePhoneNumber',{
+ try{
 
-  photoId:photoId,
+  await sendWithRetry('savePhoneNumber',{
 
-  phone:phone
+   photoId:photoId,
 
- });
+   phone:phone
 
- if(!started){
+  });
+
+  if(version !== sessionVersion)return;
+
+  document.getElementById('completeMessage')
+  .textContent =
+  'Your photo delivery request has been received!';
+
+  document.getElementById('phoneNumber')
+  .value = '';
+
+  show('complete');
+
+ }catch(error){
+
+  if(version !== sessionVersion)return;
 
   status.textContent =
-  'Safari blocked the request window. Allow pop-ups and try again.';
+  'Unable to confirm your request. Please try again.';
+
+ }finally{
+
+  if(version === sessionVersion){
+
+   savingPhone = false;
+
+   button.disabled = false;
+
+   back.disabled = false;
+
+  }
 
  }
 
 }
 
 
-// =======================================
-// COMPLETE AND RESET
-// =======================================
+// ======================================
+// FINISH SESSION
+// ======================================
 
 function finishSession(){
 
- if(!uploadConfirmed){
+ if(!photoSaved)return;
 
-  const confirmed = confirm(
-
-   'Did the Google confirmation page say your photo was successfully saved?'
-
-  );
-
-  if(!confirmed)return;
-
- }
+ document.getElementById('completeMessage')
+ .textContent =
+ 'Thank you for joining us at';
 
  show('complete');
 
 }
 
 
+// ======================================
+// RESET FOR NEXT GUEST
+// ======================================
+
 function resetBooth(){
+
+ if(savingPhoto || savingPhone)return;
 
  sessionVersion++;
 
- clearInterval(timer);
+ clearInterval(countdownTimer);
 
  clearTimeout(flashTimer);
 
- timer = null;
+ countdownTimer = null;
 
  flashTimer = null;
 
  stopCamera();
 
- if(receiptWindow && !receiptWindow.closed){
-
-  receiptWindow.close();
-
- }
-
- receiptWindow = null;
-
- pendingAction = null;
-
  photoData = null;
 
  photoId = null;
 
- uploadConfirmed = false;
+ photoSaved = false;
+
+ savingPhoto = false;
+
+ savingPhone = false;
 
  document.getElementById('phoneNumber')
  .value = '';
+
+ document.getElementById('phoneStatus')
+ .textContent = '';
 
  document.getElementById('countdown')
  .textContent = '';
@@ -1134,11 +1409,17 @@ function resetBooth(){
  document.getElementById('finalPhoto')
  .removeAttribute('src');
 
- document.getElementById('retryButton')
- .hidden = false;
+ document.getElementById('retryPhotoButton')
+ .hidden = true;
+
+ document.getElementById('doneButton')
+ .disabled = true;
+
+ document.getElementById('sendLaterButton')
+ .disabled = true;
 
  document.getElementById('uploadStatus')
- .textContent = 'Preparing your photo...';
+ .textContent = 'Saving your photo...';
 
  canvas.width = 1;
 
@@ -1149,6 +1430,10 @@ function resetBooth(){
 }
 
 
+// ======================================
+// GET HELP
+// ======================================
+
 function getHelp(){
 
  alert(
@@ -1158,9 +1443,9 @@ function getHelp(){
 }
 
 
-// =======================================
+// ======================================
 // CHRISTMAS SNOWFALL
-// =======================================
+// ======================================
 
 for(let i=0;i<24;i++){
 
@@ -1190,4 +1475,3 @@ for(let i=0;i<24;i++){
 
 </body>
 </html>
-
