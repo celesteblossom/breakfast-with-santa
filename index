@@ -1,478 +1,473 @@
-<!DOCTYPE html>
+
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-
-<meta name="viewport"
-content="width=device-width, initial-scale=1, viewport-fit=cover">
-
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#173e2c">
 
-<title>Breakfast with Santa</title>
+<title>Breakfast with Santa V7</title>
 
 <style>
-:root {
-  --green: #173e2c;
-  --red: #a6222c;
-  --cream: #fff3dc;
-  --gold: #d8b575;
+:root{
+ --green:#173e2c;
+ --red:#a6222c;
+ --cream:#fff3dc;
+ --gold:#d8b575;
+ --lightgreen:#326347;
 }
 
-* {
-  box-sizing: border-box;
+*{box-sizing:border-box}
+
+body{
+ margin:0;
+ background:var(--green);
+ color:var(--cream);
+ font-family:Georgia,"Times New Roman",serif;
 }
 
-body {
-  margin: 0;
-  min-height: 100dvh;
-  background: radial-gradient(
-    ellipse at top, #326347, #102d20
-  );
-  color: var(--cream);
-  font-family: Georgia, serif;
-  text-align: center;
+.screen{
+ display:none;
+ min-height:100vh;
+ min-height:100dvh;
+ padding:24px;
+ position:relative;
+ z-index:2;
+ text-align:center;
 }
 
-.screen {
-  display: none;
-  min-height: 100dvh;
-  padding: 24px 20px;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+.screen.on{
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:center;
+ gap:16px;
 }
 
-.screen.active {
-  display: flex;
+h1{
+ font-size:clamp(38px,7vw,68px);
+ font-weight:normal;
+ line-height:1.05;
+ margin:8px 0;
 }
 
-h1 {
-  font-size: clamp(36px, 6vw, 64px);
-  line-height: 1.1;
-  margin: 15px 0;
-  font-weight: normal;
+h2{
+ font-size:32px;
+ font-weight:normal;
+ margin:8px 0;
 }
 
-h2 {
-  font-size: 28px;
-  font-weight: normal;
-  margin: 12px 0;
+p{
+ margin:5px 0;
+ line-height:1.5;
 }
 
-p {
-  line-height: 1.5;
+.subtitle{
+ color:var(--gold);
+ font-size:23px;
+ letter-spacing:1px;
 }
 
-.subtitle {
-  color: var(--gold);
-  font-size: 22px;
-  letter-spacing: 1px;
+.eyebrow{
+ font-size:14px;
+ letter-spacing:5px;
+ color:var(--gold);
 }
 
-.eyebrow {
-  letter-spacing: 5px;
-  font-size: 14px;
-  color: var(--gold);
+button{
+ font:inherit;
+ font-size:21px;
+ font-weight:700;
+ border:1px solid var(--gold);
+ border-radius:18px;
+ padding:17px 26px;
+ background:var(--red);
+ color:white;
+ cursor:pointer;
+ touch-action:manipulation;
+ min-height:60px;
 }
 
-button {
-  font-family: Georgia, serif;
-  font-size: 22px;
-  border: 1px solid var(--gold);
-  border-radius: 14px;
-  padding: 18px 26px;
-  min-height: 62px;
-  cursor: pointer;
-  touch-action: manipulation;
-  background: var(--red);
-  color: white;
-  margin: 6px;
+button:disabled{
+ opacity:.55;
+ cursor:default;
 }
 
-button:disabled {
-  opacity: 0.5;
-  cursor: default;
+button.alt{
+ background:var(--cream);
+ color:var(--green);
 }
 
-button.secondary {
-  background: var(--cream);
-  color: var(--green);
+button.ghost{
+ background:transparent;
+ color:var(--cream);
+ border:1px solid var(--gold);
 }
 
-button.outline {
-  background: transparent;
-  color: var(--cream);
+button.big{
+ width:min(90vw,400px);
+ font-size:24px;
+ padding:20px;
 }
 
-button.large {
-  width: min(90%, 440px);
-  font-size: 26px;
-  padding: 22px;
+.row{
+ display:flex;
+ gap:12px;
+ flex-wrap:wrap;
+ justify-content:center;
 }
 
-.actions {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  width: 100%;
-  margin-top: 14px;
+.template{
+ width:min(48vw,270px,30vh);
+ aspect-ratio:2/3;
+ object-fit:contain;
+ background:#e8deca;
+ border-radius:10px;
+ box-shadow:0 10px 30px #0005;
 }
 
-.welcome-frame {
-  width: min(45vw, 300px);
-  aspect-ratio: 2 / 3;
-  object-fit: contain;
-  margin: 24px 0;
-  background: #e9dfcb;
-  border-radius: 8px;
-  box-shadow: 0 10px 35px #0005;
+.stage{
+ position:relative;
+ width:min(88vw,440px,40vh);
+ aspect-ratio:2/3;
+ overflow:hidden;
+ background:#111;
+ border-radius:12px;
+ box-shadow:0 10px 30px #0005;
 }
 
-.photo-stage {
-  position: relative;
-  width: min(88vw, 460px, 43dvh);
-  aspect-ratio: 2 / 3;
-  overflow: hidden;
-  border-radius: 8px;
-  background: #101010;
-  box-shadow: 0 10px 35px #0005;
+video{
+ position:absolute;
+ inset:0;
+ width:100%;
+ height:100%;
+ object-fit:cover;
+ transform:scaleX(-1);
 }
 
-video {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transform: scaleX(-1);
+.overlay{
+ position:absolute;
+ inset:0;
+ width:100%;
+ height:100%;
+ pointer-events:none;
 }
 
-.frame {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  object-fit: fill;
+#countdown{
+ position:absolute;
+ top:35%;
+ left:50%;
+ transform:translate(-50%,-50%);
+ font-size:110px;
+ font-weight:bold;
+ color:white;
+ text-shadow:0 4px 15px #000;
+ z-index:5;
 }
 
-#countdown {
-  position: absolute;
-  top: 38%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  font-size: 110px;
-  color: white;
-  text-shadow: 0 4px 20px black;
-  z-index: 5;
+#flash{
+ position:absolute;
+ inset:0;
+ background:white;
+ opacity:0;
+ pointer-events:none;
+ z-index:6;
 }
 
-#flash {
-  position: absolute;
-  inset: 0;
-  background: white;
-  opacity: 0;
-  pointer-events: none;
-  z-index: 10;
+.photo{
+ width:min(85vw,420px,38vh);
+ aspect-ratio:2/3;
+ object-fit:contain;
+ border-radius:12px;
+ box-shadow:0 10px 30px #0005;
 }
 
-.final-photo {
-  width: min(85vw, 420px, 40dvh);
-  aspect-ratio: 2 / 3;
-  object-fit: contain;
-  border-radius: 8px;
-  box-shadow: 0 10px 35px #0005;
+.status{
+ font-family:-apple-system,BlinkMacSystemFont,
+ "Segoe UI",sans-serif;
+ font-size:15px;
+ line-height:1.5;
+ width:min(90vw,450px);
+ padding:13px;
+ background:#ffffff10;
+ border:1px solid #d8b57555;
+ border-radius:12px;
 }
 
-.status {
-  background: #ffffff12;
-  border: 1px solid #d8b57566;
-  padding: 14px 20px;
-  border-radius: 12px;
-  max-width: 480px;
-  margin: 16px 0;
-  font-family: Arial, sans-serif;
-  font-size: 15px;
-  line-height: 1.5;
+.small{
+ font-family:-apple-system,BlinkMacSystemFont,
+ "Segoe UI",sans-serif;
+ font-size:13px;
+ color:#e1d8c5;
+ max-width:420px;
 }
 
-input {
-  font-size: 28px;
-  padding: 18px;
-  border-radius: 12px;
-  border: 2px solid var(--gold);
-  background: var(--cream);
-  color: var(--green);
-  width: min(90%, 360px);
-  text-align: center;
+input{
+ font:inherit;
+ font-size:26px;
+ width:min(90vw,360px);
+ padding:18px;
+ border:2px solid var(--gold);
+ border-radius:14px;
+ background:var(--cream);
+ color:var(--green);
+ text-align:center;
 }
 
-.small {
-  font-family: Arial, sans-serif;
-  font-size: 13px;
-  color: #e3d9c6;
-  max-width: 420px;
+.snow{
+ position:fixed;
+ top:-40px;
+ color:white;
+ opacity:.45;
+ pointer-events:none;
+ z-index:1;
+ animation:fall linear infinite;
 }
 
-.snowflake {
-  position: fixed;
-  top: -30px;
-  color: white;
-  pointer-events: none;
-  opacity: 0.5;
-  animation: snowfall linear infinite;
+@keyframes fall{
+ from{transform:translateY(-40px)}
+ to{transform:translateY(110vh)}
 }
 
-@keyframes snowfall {
-  from { transform: translateY(-30px); }
-  to { transform: translateY(110vh); }
+@media(prefers-reduced-motion:reduce){
+ .snow{display:none}
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .snowflake {
-    display: none;
-  }
-}
+[hidden]{display:none!important}
 </style>
 </head>
 
 <body>
 
-<!-- WELCOME SCREEN -->
+<!-- WELCOME -->
 
-<section id="welcome" class="screen active">
+<section id="welcome" class="screen on">
 
-  <div class="eyebrow">WELCOME TO</div>
+ <div class="eyebrow">WELCOME TO</div>
 
-  <h1>Breakfast<br>with Santa</h1>
+ <h1>Breakfast<br>with Santa</h1>
 
-  <div class="subtitle">
-    Broadstone Vintage Park
-  </div>
+ <div class="subtitle">
+ Broadstone Vintage Park
+ </div>
 
-  <img
-    src="vertical.png"
-    class="welcome-frame"
-    alt="Christmas photo frame"
-  >
+ <img
+  class="template"
+  src="./vertical.png"
+  alt="Christmas photo template"
+ >
 
-  <button class="large" onclick="startCamera()">
-    Start Photo Booth
-  </button>
+ <button class="big" onclick="startCamera()">
+ Start Photo Booth
+ </button>
 
-  <p>Capture a little Christmas magic!</p>
+ <p>Capture a little Christmas magic!</p>
 
-  <p class="small">
-    Approved photos are stored privately by the
-    event organizer. By continuing, you agree to
-    this storage. A parent or guardian should
-    approve photos of children.
-  </p>
+ <p class="small">
+ Approved photos are stored privately by the
+ event organizer. By continuing, you agree to
+ this storage. A parent or guardian should
+ approve photos of children.
+ </p>
 
-  <button class="outline" onclick="getHelp()">
-    Get Help
-  </button>
+ <button class="ghost" onclick="getHelp()">
+ Get Help
+ </button>
 
 </section>
 
 
-<!-- CAMERA SCREEN -->
+<!-- CAMERA -->
 
 <section id="camera" class="screen">
 
-  <h2>Smile for Santa!</h2>
+ <h2>Smile for Santa!</h2>
 
-  <p>Position yourself inside the Christmas frame.</p>
+ <p>Position yourself inside the frame.</p>
 
-  <div class="photo-stage">
+ <div class="stage">
 
-    <video
-      id="video"
-      autoplay
-      muted
-      playsinline
-    ></video>
+  <video
+   id="video"
+   autoplay
+   muted
+   playsinline
+  ></video>
 
-    <img
-      id="overlay"
-      src="vertical.png"
-      class="frame"
-      alt=""
-    >
-
-    <div id="countdown"></div>
-    <div id="flash"></div>
-
-  </div>
-
-  <div id="cameraStatus" class="status">
-    Starting camera...
-  </div>
-
-  <button
-    id="captureButton"
-    class="large"
-    onclick="startCountdown()"
-    disabled
+  <img
+   id="overlay"
+   class="overlay"
+   src="./vertical.png"
+   alt=""
   >
-    Take Photo
-  </button>
 
-  <button class="outline" onclick="startOver()">
-    Cancel
-  </button>
+  <div id="countdown"></div>
+  <div id="flash"></div>
+
+ </div>
+
+ <div id="cameraStatus" class="status">
+ Starting camera...
+ </div>
+
+ <button
+  id="captureButton"
+  class="big"
+  onclick="takePhoto()"
+  disabled
+ >
+ Take Photo
+ </button>
+
+ <button class="ghost" onclick="resetBooth()">
+ Cancel
+ </button>
 
 </section>
 
 
-<!-- REVIEW SCREEN -->
+<!-- REVIEW -->
 
 <section id="review" class="screen">
 
-  <h2>How does your photo look?</h2>
+ <h2>Looking good!</h2>
 
-  <img
-    id="reviewPhoto"
-    class="final-photo"
-    alt="Your Christmas photo"
-  >
+ <img
+  id="reviewPhoto"
+  class="photo"
+  alt="Your Christmas photo"
+ >
 
-  <div class="actions">
+ <p>Would you like to keep this photo?</p>
 
-    <button
-      class="secondary"
-      onclick="retakePhoto()"
-    >
-      Retake
-    </button>
+ <div class="row">
 
-    <button onclick="approvePhoto()">
-      Approve Photo
-    </button>
+  <button class="alt" onclick="retakePhoto()">
+  Retake
+  </button>
 
-  </div>
+  <button onclick="approvePhoto()">
+  Approve Photo
+  </button>
 
-  <p class="small">
-    Your photo will be uploaded when you approve it.
-  </p>
+ </div>
+
+ <p class="small">
+ Your approved photo will be saved privately.
+ </p>
 
 </section>
 
 
-<!-- DELIVERY SCREEN -->
+<!-- DELIVERY -->
 
 <section id="delivery" class="screen">
 
-  <h2>Merry Christmas!</h2>
+ <h2>Merry Christmas!</h2>
 
-  <img
-    id="deliveryPhoto"
-    class="final-photo"
-    alt="Your completed Christmas photo"
-  >
+ <img
+  id="finalPhoto"
+  class="photo"
+  alt="Your finished Christmas photo"
+ >
 
-  <div id="uploadStatus" class="status">
-    Waiting for upload confirmation.
-  </div>
+ <div id="uploadStatus" class="status">
+ Preparing your photo...
+ </div>
 
-  <button
-    id="retryButton"
-    class="outline"
-    onclick="uploadPhoto()"
-  >
-    Retry Photo Upload
-  </button>
+ <button
+  id="retryButton"
+  class="ghost"
+  onclick="uploadPhoto()"
+ >
+ Retry Photo Upload
+ </button>
 
-  <button
-    class="large"
-    onclick="downloadPhoto()"
-  >
-    Download Now
-  </button>
+ <button class="big" onclick="downloadPhoto()">
+ Download Now
+ </button>
 
-  <button
-    class="large secondary"
-    onclick="showPhoneScreen()"
-  >
-    Send Later
-  </button>
+ <button
+  class="big alt"
+  onclick="openPhoneScreen()"
+ >
+ Send Later
+ </button>
 
-  <button class="outline" onclick="finishSession()">
-    Done
-  </button>
+ <button class="ghost" onclick="finishSession()">
+ Done
+ </button>
 
 </section>
 
 
-<!-- PHONE NUMBER SCREEN -->
+<!-- SEND LATER -->
 
 <section id="phone" class="screen">
 
-  <h2>Send My Photo Later</h2>
+ <h2>Send My Photo Later</h2>
 
-  <p>
-    Enter your phone number so the event
-    organizer can send your photo to you.
-  </p>
+ <p>Enter your phone number below.</p>
 
-  <input
-    id="phoneNumber"
-    type="tel"
-    inputmode="tel"
-    autocomplete="off"
-    maxlength="18"
-    placeholder="(123) 456-7890"
-  >
+ <input
+  id="phoneNumber"
+  type="tel"
+  inputmode="tel"
+  autocomplete="off"
+  maxlength="18"
+  placeholder="(123) 456-7890"
+ >
 
-  <div id="phoneStatus" class="status">
-    Your number will only be used for photo delivery.
-  </div>
+ <div id="phoneStatus" class="status">
+ Your number will only be used for photo delivery.
+ </div>
 
-  <button class="large" onclick="submitPhone()">
-    Submit
-  </button>
+ <button class="big" onclick="submitPhone()">
+ Submit
+ </button>
 
-  <button
-    class="outline"
-    onclick="showScreen('delivery')"
-  >
-    Go Back
-  </button>
+ <button
+  class="ghost"
+  onclick="show('delivery')"
+ >
+ Go Back
+ </button>
 
 </section>
 
 
-<!-- COMPLETION SCREEN -->
+<!-- THANK YOU -->
 
 <section id="complete" class="screen">
 
-  <h1>Merry Christmas!</h1>
+ <div class="eyebrow">HAPPY HOLIDAYS</div>
 
-  <p>Thank you for joining us at</p>
+ <h1>Merry Christmas!</h1>
 
-  <h2>Breakfast with Santa</h2>
+ <p>Thank you for joining us at</p>
 
-  <div class="subtitle">
-    Broadstone Vintage Park
-  </div>
+ <h2>Breakfast with Santa</h2>
 
-  <button class="large" onclick="startOver()">
-    Next Guest
-  </button>
+ <div class="subtitle">
+ Broadstone Vintage Park
+ </div>
+
+ <button class="big" onclick="resetBooth()">
+ Next Guest
+ </button>
 
 </section>
 
-
 <canvas id="canvas" hidden></canvas>
-
 
 <script>
 
 const BACKEND_URL =
-  'https://script.google.com/macros/s/AKfycbznEtIzyegB0r2ShaIu0fjtrK_x9ykUp8uLOcLIEY4d9MHSduJT3MVr5o4YWoAIkuqJ/exec';
+'https://script.google.com/macros/s/AKfycbznEtIzyegB0r2ShaIu0fjtrK_x9ykUp8uLOcLIEY4d9MHSduJT3MVr5o4YWoAIkuqJ/exec';
 
-const PHOTO_WIDTH = 1200;
-const PHOTO_HEIGHT = 1800;
+const WIDTH = 1200;
+const HEIGHT = 1800;
 
 const video = document.getElementById('video');
 const overlay = document.getElementById('overlay');
@@ -481,532 +476,718 @@ const canvas = document.getElementById('canvas');
 let stream = null;
 let photoData = null;
 let photoId = null;
-let countdownTimer = null;
-let sessionVersion = 0;
-let uploadConfirmed = false;
+let timer = null;
+let flashTimer = null;
 let receiptWindow = null;
-let pendingRequest = null;
+let pendingAction = null;
+let uploadConfirmed = false;
+let sessionVersion = 0;
 
 
-function showScreen(id) {
+function show(id){
 
-  document.querySelectorAll('.screen')
-    .forEach(screen => {
-      screen.classList.remove('active');
-    });
+ document.querySelectorAll('.screen')
+ .forEach(screen=>{
+  screen.classList.remove('on');
+ });
 
-  document.getElementById(id)
-    .classList.add('active');
+ document.getElementById(id)
+ .classList.add('on');
 
-  window.scrollTo(0, 0);
+ window.scrollTo(0,0);
+
 }
 
 
-function stopCamera() {
+function stopCamera(){
 
-  if (stream) {
-    stream.getTracks().forEach(track => track.stop());
-    stream = null;
+ if(stream){
+  stream.getTracks().forEach(track=>{
+   track.stop();
+  });
+ }
+
+ stream = null;
+ video.srcObject = null;
+
+}
+
+
+async function startCamera(){
+
+ const version = ++sessionVersion;
+
+ show('camera');
+
+ const status =
+ document.getElementById('cameraStatus');
+
+ const button =
+ document.getElementById('captureButton');
+
+ button.disabled = true;
+ status.textContent = 'Starting camera...';
+
+ stopCamera();
+
+ try{
+
+  if(!navigator.mediaDevices ||
+     !navigator.mediaDevices.getUserMedia){
+
+   throw new Error(
+    'Please open this website in Safari over HTTPS.'
+   );
+
   }
 
-  video.srcObject = null;
-}
+  const newStream =
+  await navigator.mediaDevices.getUserMedia({
 
+   audio:false,
 
-async function startCamera() {
+   video:{
+    facingMode:'user',
+    width:{ideal:1920},
+    height:{ideal:1440}
+   }
 
-  const version = ++sessionVersion;
+  });
 
-  showScreen('camera');
+  if(version !== sessionVersion){
 
-  const status =
-    document.getElementById('cameraStatus');
+   newStream.getTracks().forEach(track=>{
+    track.stop();
+   });
 
-  const button =
-    document.getElementById('captureButton');
+   return;
 
-  status.textContent = 'Starting camera...';
-  button.disabled = true;
+  }
+
+  stream = newStream;
+
+  video.srcObject = stream;
+
+  await video.play();
+
+  await overlay.decode();
+
+  if(version !== sessionVersion)return;
+
+  status.textContent = 'Ready for your photo!';
+
+  button.disabled = false;
+
+ }catch(error){
+
+  if(version !== sessionVersion)return;
 
   stopCamera();
 
-  try {
+  status.textContent =
+  'Unable to start camera. Check Safari camera permissions. '
+  + error.message;
 
-    if (!navigator.mediaDevices?.getUserMedia) {
-      throw new Error(
-        'Camera access requires a supported HTTPS browser.'
-      );
-    }
+ }
 
-    const newStream =
-      await navigator.mediaDevices.getUserMedia({
-        audio: false,
-        video: {
-          facingMode: 'user',
-          width: { ideal: 1920 },
-          height: { ideal: 1440 }
-        }
-      });
-
-    if (version !== sessionVersion) {
-      newStream.getTracks().forEach(t => t.stop());
-      return;
-    }
-
-    stream = newStream;
-
-    video.srcObject = stream;
-
-    await video.play();
-
-    await overlay.decode();
-
-    if (version !== sessionVersion) return;
-
-    status.textContent = 'Ready!';
-
-    button.disabled = false;
-
-  } catch (error) {
-
-    if (version !== sessionVersion) return;
-
-    stopCamera();
-
-    status.textContent =
-      'Camera or template could not load. ' +
-      'Check Safari camera permissions and reload. ' +
-      error.message;
-  }
 }
 
 
-function startCountdown() {
+function takePhoto(){
 
-  if (!stream || !video.videoWidth) return;
+ if(!stream || !video.videoWidth)return;
 
-  const button =
-    document.getElementById('captureButton');
+ const button =
+ document.getElementById('captureButton');
 
-  const countdown =
-    document.getElementById('countdown');
+ const countdown =
+ document.getElementById('countdown');
 
-  button.disabled = true;
+ button.disabled = true;
 
-  let seconds = 5;
+ let seconds = 5;
 
-  countdown.textContent = seconds;
+ countdown.textContent = seconds;
 
-  countdownTimer = setInterval(() => {
+ timer = setInterval(()=>{
 
-    seconds--;
+  seconds--;
 
-    if (seconds > 0) {
-      countdown.textContent = seconds;
-      return;
-    }
+  if(seconds > 0){
 
-    clearInterval(countdownTimer);
+   countdown.textContent = seconds;
 
-    countdownTimer = null;
+  }else{
 
-    countdown.textContent = '';
+   clearInterval(timer);
 
-    capturePhoto();
+   timer = null;
 
-  }, 1000);
-}
+   countdown.textContent = '';
 
+   capturePhoto();
 
-function capturePhoto() {
-
-  if (!video.videoWidth || !overlay.naturalWidth) {
-
-    document.getElementById('cameraStatus')
-      .textContent = 'Camera is not ready. Try again.';
-
-    document.getElementById('captureButton')
-      .disabled = false;
-
-    return;
   }
 
-  canvas.width = PHOTO_WIDTH;
-  canvas.height = PHOTO_HEIGHT;
+ },1000);
 
-  const ctx = canvas.getContext('2d');
-
-  const sourceWidth = video.videoWidth;
-  const sourceHeight = video.videoHeight;
-
-  const scale = Math.max(
-    PHOTO_WIDTH / sourceWidth,
-    PHOTO_HEIGHT / sourceHeight
-  );
-
-  const drawWidth = sourceWidth * scale;
-  const drawHeight = sourceHeight * scale;
-
-  const x = (PHOTO_WIDTH - drawWidth) / 2;
-  const y = (PHOTO_HEIGHT - drawHeight) / 2;
-
-  ctx.fillStyle = '#000';
-  ctx.fillRect(0, 0, PHOTO_WIDTH, PHOTO_HEIGHT);
-
-  // Final photo is not mirrored.
-  ctx.drawImage(
-    video,
-    x, y,
-    drawWidth, drawHeight
-  );
-
-  ctx.drawImage(
-    overlay,
-    0, 0,
-    PHOTO_WIDTH,
-    PHOTO_HEIGHT
-  );
-
-  photoData = canvas.toDataURL('image/jpeg', 0.94);
-
-  photoId = crypto.randomUUID();
-
-  uploadConfirmed = false;
-
-  document.getElementById('reviewPhoto').src =
-    photoData;
-
-  const flash = document.getElementById('flash');
-
-  flash.style.opacity = '1';
-
-  setTimeout(() => {
-
-    flash.style.opacity = '0';
-
-    stopCamera();
-
-    showScreen('review');
-
-  }, 150);
 }
 
 
-function retakePhoto() {
+function capturePhoto(){
 
-  photoData = null;
-  photoId = null;
+ if(!video.videoWidth ||
+    !video.videoHeight ||
+    !overlay.naturalWidth){
 
-  startCamera();
+  document.getElementById('cameraStatus')
+  .textContent = 'Camera is not ready. Please try again.';
+
+  document.getElementById('captureButton')
+  .disabled = false;
+
+  return;
+
+ }
+
+ canvas.width = WIDTH;
+ canvas.height = HEIGHT;
+
+ const ctx = canvas.getContext('2d');
+
+ const scale = Math.max(
+  WIDTH / video.videoWidth,
+  HEIGHT / video.videoHeight
+ );
+
+ const w = video.videoWidth * scale;
+ const h = video.videoHeight * scale;
+
+ const x = (WIDTH - w) / 2;
+ const y = (HEIGHT - h) / 2;
+
+ ctx.fillStyle = '#000';
+
+ ctx.fillRect(0,0,WIDTH,HEIGHT);
+
+ // Draw the camera photo without mirroring.
+
+ ctx.drawImage(video,x,y,w,h);
+
+ // Add the transparent Christmas frame.
+
+ ctx.drawImage(
+  overlay,
+  0,0,
+  WIDTH,HEIGHT
+ );
+
+ photoData = canvas.toDataURL(
+  'image/jpeg',0.94
+ );
+
+ photoId = crypto.randomUUID();
+
+ uploadConfirmed = false;
+
+ document.getElementById('reviewPhoto')
+ .src = photoData;
+
+ const flash = document.getElementById('flash');
+
+ flash.style.opacity = '1';
+
+ const version = sessionVersion;
+
+ flashTimer = setTimeout(()=>{
+
+  flash.style.opacity = '0';
+
+  if(version !== sessionVersion)return;
+
+  stopCamera();
+
+  show('review');
+
+ },150);
+
 }
 
 
-function approvePhoto() {
+function retakePhoto(){
 
-  if (!photoData) return;
+ photoData = null;
+ photoId = null;
+ uploadConfirmed = false;
 
-  document.getElementById('deliveryPhoto').src =
-    photoData;
+ startCamera();
 
-  showScreen('delivery');
-
-  uploadPhoto();
 }
 
 
-// Submit directly to the private Apps Script web app.
-// A separate Google receipt page reports the result.
+function approvePhoto(){
 
-function submitToBackend(action, payload) {
+ if(!photoData)return;
 
-  if (receiptWindow && !receiptWindow.closed) {
-    receiptWindow.close();
-  }
+ document.getElementById('finalPhoto')
+ .src = photoData;
 
-  receiptWindow = window.open(
-    'about:blank',
-    'SantaReceipt'
-  );
+ show('delivery');
 
-  if (!receiptWindow) {
+ uploadPhoto();
 
-    alert(
-      'Please allow pop-ups in Safari, then try again.'
-    );
-
-    return false;
-  }
-
-  pendingRequest = {
-    action: action,
-    photoId: photoId
-  };
-
-  const form = document.createElement('form');
-
-  form.method = 'POST';
-  form.action = BACKEND_URL;
-  form.target = 'SantaReceipt';
-  form.style.display = 'none';
-
-  const fields = {
-    action: action,
-    payload: JSON.stringify(payload)
-  };
-
-  Object.entries(fields).forEach(([key, value]) => {
-
-    const input = document.createElement('input');
-
-    input.type = 'hidden';
-    input.name = key;
-    input.value = value;
-
-    form.appendChild(input);
-  });
-
-  document.body.appendChild(form);
-
-  form.submit();
-
-  form.remove();
-
-  return true;
 }
 
 
-function uploadPhoto() {
+// =======================================
+// GOOGLE APPS SCRIPT CONNECTION
+// =======================================
 
-  if (!photoData || !photoId) return;
+function sendToBackend(action,payload){
 
-  const status =
-    document.getElementById('uploadStatus');
+ if(receiptWindow && !receiptWindow.closed){
+
+  receiptWindow.close();
+
+ }
+
+ receiptWindow = window.open(
+  'about:blank',
+  'SantaReceipt'
+ );
+
+ if(!receiptWindow){
+
+  return false;
+
+ }
+
+ pendingAction = action;
+
+ const form = document.createElement('form');
+
+ form.method = 'POST';
+
+ form.action = BACKEND_URL;
+
+ form.target = 'SantaReceipt';
+
+ form.style.display = 'none';
+
+ const fields = {
+
+  action:action,
+
+  payload:JSON.stringify(payload)
+
+ };
+
+ Object.entries(fields).forEach(([key,value])=>{
+
+  const field = document.createElement('input');
+
+  field.type = 'hidden';
+
+  field.name = key;
+
+  field.value = value;
+
+  form.appendChild(field);
+
+ });
+
+ document.body.appendChild(form);
+
+ form.submit();
+
+ form.remove();
+
+ return true;
+
+}
+
+
+function uploadPhoto(){
+
+ if(!photoData || !photoId)return;
+
+ const status =
+ document.getElementById('uploadStatus');
+
+ if(uploadConfirmed){
 
   status.textContent =
-    'Submitting photo. Check the Google receipt ' +
-    'page to verify that it was saved.';
+  'Your photo has already been saved!';
 
-  const submitted = submitToBackend('savePhoto', {
-    photoId: photoId,
-    template: 'vertical',
-    image: photoData
-  });
+  return;
 
-  if (!submitted) {
+ }
 
-    status.textContent =
-      'Upload could not start. Allow pop-ups and retry.';
-  }
-}
+ status.textContent =
+ 'Uploading your photo. Please check the Google confirmation page.';
 
+ const started = sendToBackend('savePhoto',{
 
-function showPhoneScreen() {
+  photoId:photoId,
 
-  if (!photoId) return;
+  template:'vertical',
 
-  document.getElementById('phoneNumber').value = '';
+  image:photoData
 
-  document.getElementById('phoneStatus').textContent =
-    'Your number will only be used for photo delivery.';
+ });
 
-  showScreen('phone');
-}
-
-
-function submitPhone() {
-
-  let phone = document.getElementById('phoneNumber')
-    .value.replace(/\D/g, '');
-
-  if (phone.length === 11 && phone.startsWith('1')) {
-    phone = phone.substring(1);
-  }
-
-  const status =
-    document.getElementById('phoneStatus');
-
-  if (phone.length !== 10) {
-
-    status.textContent =
-      'Please enter a valid 10-digit phone number.';
-
-    return;
-  }
+ if(!started){
 
   status.textContent =
-    'Submitting your request. Check the Google receipt.';
+  'Safari blocked the upload window. Allow pop-ups and tap Retry Photo Upload.';
 
-  const submitted = submitToBackend('savePhoneNumber', {
-    photoId: photoId,
-    phone: phone
-  });
+ }
 
-  if (!submitted) {
-
-    status.textContent =
-      'Request could not start. Please allow pop-ups.';
-  }
 }
 
 
-// Receipt messages are optional. Safari or Google
-// may prevent cross-window messaging.
-// The Google receipt remains the source of truth.
+// Receive a confirmation from the Google receipt.
 
-window.addEventListener('message', event => {
+window.addEventListener('message',event=>{
 
-  if (
-    event.origin !== 'https://script.google.com' &&
-    !/^https:\/\/[a-zA-Z0-9-]+-script\.googleusercontent\.com$/
-      .test(event.origin)
-  ) {
-    return;
-  }
+ const trustedOrigin =
 
-  const data = event.data;
+ event.origin === 'https://script.google.com' ||
 
-  if (
-    !data ||
+ /^https:\/\/[a-zA-Z0-9-]+-script\.googleusercontent\.com$/
+ .test(event.origin);
+
+ if(!trustedOrigin)return;
+
+ const data = event.data;
+
+ if(!data ||
     data.type !== 'SANTA_RECEIPT' ||
-    !pendingRequest ||
     data.photoId !== photoId ||
-    data.action !== pendingRequest.action
-  ) {
-    return;
+    data.action !== pendingAction){
+
+  return;
+
+ }
+
+ if(data.action === 'savePhoto'){
+
+  uploadConfirmed = data.success === true;
+
+  document.getElementById('uploadStatus')
+  .textContent = uploadConfirmed
+
+  ? 'Your photo was successfully saved!'
+
+  : 'Photo upload failed. Please retry.';
+
+  document.getElementById('retryButton')
+  .hidden = uploadConfirmed;
+
+ }
+
+ if(data.action === 'savePhoneNumber'){
+
+  document.getElementById('phoneStatus')
+  .textContent = data.success
+
+  ? 'Your request was successfully recorded!'
+
+  : 'Unable to record your request. Please retry.';
+
+  if(data.success){
+
+   show('complete');
+
   }
 
-  if (data.action === 'savePhoto') {
+ }
 
-    uploadConfirmed = data.success === true;
-
-    document.getElementById('uploadStatus')
-      .textContent = uploadConfirmed
-        ? 'Your photo was successfully saved!'
-        : 'Upload failed. Please retry.';
-
-    document.getElementById('retryButton')
-      .hidden = uploadConfirmed;
-
-  } else if (data.action === 'savePhoneNumber') {
-
-    document.getElementById('phoneStatus')
-      .textContent = data.success
-        ? 'Your Send Later request was recorded!'
-        : 'Request failed. Verify the photo upload first.';
-
-    if (data.success) {
-      showScreen('complete');
-    }
-  }
 });
 
 
-async function downloadPhoto() {
+// =======================================
+// DOWNLOAD PHOTO
+// =======================================
 
-  if (!photoData) return;
+async function downloadPhoto(){
+
+ if(!photoData)return;
+
+ const filename =
+ 'Breakfast-with-Santa-' + photoId + '.jpg';
+
+ try{
+
+  const base64 = photoData.split(',')[1];
+
+  const binary = atob(base64);
+
+  const bytes = new Uint8Array(binary.length);
+
+  for(let i=0;i<binary.length;i++){
+
+   bytes[i] = binary.charCodeAt(i);
+
+  }
+
+  const blob = new Blob(
+   [bytes],
+   {type:'image/jpeg'}
+  );
+
+  const file = new File(
+   [blob],
+   filename,
+   {type:'image/jpeg'}
+  );
+
+  // Use the native iPad share sheet when supported.
+
+  if(navigator.share &&
+     navigator.canShare &&
+     navigator.canShare({files:[file]})){
+
+   try{
+
+    await navigator.share({
+
+     files:[file],
+
+     title:'Breakfast with Santa'
+
+    });
+
+    return;
+
+   }catch(error){
+
+    if(error.name === 'AbortError')return;
+
+   }
+
+  }
+
+  // Standard download fallback.
+
+  const url = URL.createObjectURL(blob);
 
   const link = document.createElement('a');
 
-  link.href = photoData;
+  link.href = url;
 
-  link.download =
-    'Breakfast-with-Santa-' + photoId + '.jpg';
+  link.download = filename;
 
   document.body.appendChild(link);
 
   link.click();
 
   link.remove();
-}
 
+  setTimeout(()=>{
+   URL.revokeObjectURL(url);
+  },60000);
 
-function finishSession() {
-
-  if (!uploadConfirmed) {
-
-    const proceed = confirm(
-      'Have you checked the Google receipt and ' +
-      'confirmed that your photo was saved?'
-    );
-
-    if (!proceed) return;
-  }
-
-  showScreen('complete');
-}
-
-
-function startOver() {
-
-  sessionVersion++;
-
-  clearInterval(countdownTimer);
-
-  countdownTimer = null;
-
-  stopCamera();
-
-  if (receiptWindow && !receiptWindow.closed) {
-    receiptWindow.close();
-  }
-
-  photoData = null;
-  photoId = null;
-  uploadConfirmed = false;
-  pendingRequest = null;
-
-  document.getElementById('phoneNumber').value = '';
-
-  document.getElementById('countdown').textContent = '';
-
-  document.getElementById('reviewPhoto')
-    .removeAttribute('src');
-
-  document.getElementById('deliveryPhoto')
-    .removeAttribute('src');
-
-  document.getElementById('retryButton').hidden = false;
-
-  canvas.width = 1;
-  canvas.height = 1;
-
-  showScreen('welcome');
-}
-
-
-function getHelp() {
+ }catch(error){
 
   alert(
-    'Please ask a Broadstone Vintage Park ' +
-    'event attendant for assistance.'
+   'Unable to download. Please ask an attendant for assistance.'
   );
+
+ }
+
 }
 
 
-// Decorative snowfall
+// =======================================
+// SEND LATER
+// =======================================
 
-for (let i = 0; i < 20; i++) {
+function openPhoneScreen(){
 
-  const snow = document.createElement('div');
+ if(!photoId)return;
 
-  snow.className = 'snowflake';
-  snow.textContent = '❄';
+ document.getElementById('phoneNumber')
+ .value = '';
 
-  snow.style.left = Math.random() * 100 + 'vw';
+ document.getElementById('phoneStatus')
+ .textContent =
+ 'Your number will only be used for photo delivery.';
 
-  snow.style.fontSize =
-    (8 + Math.random() * 15) + 'px';
+ show('phone');
 
-  snow.style.animationDuration =
-    (8 + Math.random() * 12) + 's';
+}
 
-  snow.style.animationDelay =
-    (-Math.random() * 15) + 's';
 
-  document.body.appendChild(snow);
+function submitPhone(){
+
+ let phone =
+ document.getElementById('phoneNumber')
+ .value.replace(/\D/g,'');
+
+ const status =
+ document.getElementById('phoneStatus');
+
+ if(phone.length === 11 &&
+    phone.startsWith('1')){
+
+  phone = phone.substring(1);
+
+ }
+
+ if(phone.length !== 10){
+
+  status.textContent =
+  'Please enter a valid 10-digit phone number.';
+
+  return;
+
+ }
+
+ status.textContent =
+ 'Submitting your request. Check the Google confirmation page.';
+
+ const started =
+ sendToBackend('savePhoneNumber',{
+
+  photoId:photoId,
+
+  phone:phone
+
+ });
+
+ if(!started){
+
+  status.textContent =
+  'Safari blocked the request window. Allow pop-ups and try again.';
+
+ }
+
+}
+
+
+// =======================================
+// COMPLETE AND RESET
+// =======================================
+
+function finishSession(){
+
+ if(!uploadConfirmed){
+
+  const confirmed = confirm(
+
+   'Did the Google confirmation page say your photo was successfully saved?'
+
+  );
+
+  if(!confirmed)return;
+
+ }
+
+ show('complete');
+
+}
+
+
+function resetBooth(){
+
+ sessionVersion++;
+
+ clearInterval(timer);
+
+ clearTimeout(flashTimer);
+
+ timer = null;
+
+ flashTimer = null;
+
+ stopCamera();
+
+ if(receiptWindow && !receiptWindow.closed){
+
+  receiptWindow.close();
+
+ }
+
+ receiptWindow = null;
+
+ pendingAction = null;
+
+ photoData = null;
+
+ photoId = null;
+
+ uploadConfirmed = false;
+
+ document.getElementById('phoneNumber')
+ .value = '';
+
+ document.getElementById('countdown')
+ .textContent = '';
+
+ document.getElementById('flash')
+ .style.opacity = '0';
+
+ document.getElementById('reviewPhoto')
+ .removeAttribute('src');
+
+ document.getElementById('finalPhoto')
+ .removeAttribute('src');
+
+ document.getElementById('retryButton')
+ .hidden = false;
+
+ document.getElementById('uploadStatus')
+ .textContent = 'Preparing your photo...';
+
+ canvas.width = 1;
+
+ canvas.height = 1;
+
+ show('welcome');
+
+}
+
+
+function getHelp(){
+
+ alert(
+  'Please ask a Broadstone Vintage Park event attendant for assistance.'
+ );
+
+}
+
+
+// =======================================
+// CHRISTMAS SNOWFALL
+// =======================================
+
+for(let i=0;i<24;i++){
+
+ const snow = document.createElement('div');
+
+ snow.className = 'snow';
+
+ snow.textContent = '❄';
+
+ snow.style.left =
+ Math.random()*100 + 'vw';
+
+ snow.style.fontSize =
+ (8+Math.random()*16) + 'px';
+
+ snow.style.animationDuration =
+ (8+Math.random()*12) + 's';
+
+ snow.style.animationDelay =
+ (-Math.random()*15) + 's';
+
+ document.body.appendChild(snow);
+
 }
 
 </script>
 
 </body>
 </html>
+
