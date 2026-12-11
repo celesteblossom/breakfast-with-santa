@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#173e2c">
 
-<title>Breakfast with Santa V10</title>
+<title>Breakfast with Santa V12</title>
 
 <style>
 
@@ -176,7 +176,7 @@ video{
 }
 
 .photo{
- width:min(85vw,420px,38vh);
+ width:min(85vw,420px,40vh);
  aspect-ratio:2/3;
  object-fit:contain;
  border-radius:12px;
@@ -186,10 +186,9 @@ video{
 .status{
  font-family:-apple-system,BlinkMacSystemFont,
  "Segoe UI",sans-serif;
- font-size:15px;
+ font-size:14px;
  line-height:1.5;
- width:min(90vw,450px);
- padding:10px;
+ max-width:450px;
 }
 
 .small{
@@ -198,18 +197,6 @@ video{
  font-size:13px;
  color:#e1d8c5;
  max-width:420px;
-}
-
-input{
- font:inherit;
- font-size:26px;
- width:min(90vw,360px);
- padding:18px;
- border:2px solid var(--gold);
- border-radius:14px;
- background:var(--cream);
- color:var(--green);
- text-align:center;
 }
 
 .snow{
@@ -240,12 +227,19 @@ input{
  border:0;
 }
 
+#queueStatus{
+ font-family:-apple-system,BlinkMacSystemFont,
+ "Segoe UI",sans-serif;
+ font-size:11px;
+ color:var(--gold);
+}
+
 </style>
 </head>
 
 <body>
 
-<!-- WELCOME SCREEN -->
+<!-- WELCOME -->
 
 <section id="welcome" class="screen on">
 
@@ -271,19 +265,22 @@ input{
 
  <p class="small">
  Photos you choose to keep will be stored
- privately by the event organizer.
- A parent or guardian should approve
- photos of children.
+ by the event organizer. A parent or guardian
+ should approve photos of children.
  </p>
 
  <button class="ghost" onclick="getHelp()">
  Get Help
  </button>
 
+ <div id="queueStatus">
+ Checking photo backups...
+ </div>
+
 </section>
 
 
-<!-- CAMERA SCREEN -->
+<!-- CAMERA -->
 
 <section id="camera" class="screen">
 
@@ -333,7 +330,7 @@ input{
 </section>
 
 
-<!-- REVIEW SCREEN -->
+<!-- REVIEW -->
 
 <section id="review" class="screen">
 
@@ -353,7 +350,10 @@ input{
   Retake
   </button>
 
-  <button onclick="keepPhoto()">
+  <button
+   id="keepButton"
+   onclick="keepPhoto()"
+  >
   Keep Photo
   </button>
 
@@ -362,9 +362,11 @@ input{
 </section>
 
 
-<!-- DELIVERY SCREEN -->
+<!-- DELIVERY -->
 
 <section id="delivery" class="screen">
+
+ <div class="eyebrow">HAPPY HOLIDAYS</div>
 
  <h2>Merry Christmas!</h2>
 
@@ -374,120 +376,38 @@ input{
   alt="Your finished Christmas photo"
  >
 
- <p>How would you like your photo?</p>
-
- <button class="big" onclick="downloadPhoto()">
- Download Now
- </button>
-
  <button
-  class="big alt"
-  id="sendLaterButton"
-  onclick="openPhoneScreen()"
-  disabled
+  id="shareButton"
+  class="big"
+  onclick="sendToPhone()"
  >
- Send Later
+ Send to Phone
  </button>
-
- <div id="uploadStatus" class="status">
- Saving your photo...
- </div>
-
- <button
-  id="retryPhotoButton"
-  class="ghost"
-  onclick="savePhotoInBackground()"
-  hidden
- >
- Retry Saving Photo
- </button>
-
- <button
-  id="doneButton"
-  class="ghost"
-  onclick="finishSession()"
-  disabled
- >
- Done
- </button>
-
-</section>
-
-
-<!-- PHONE SCREEN -->
-
-<section id="phone" class="screen">
-
- <h2>Send My Photo Later</h2>
-
- <p>Enter your phone number below.</p>
-
- <input
-  id="phoneNumber"
-  type="tel"
-  inputmode="tel"
-  autocomplete="off"
-  maxlength="18"
-  placeholder="(123) 456-7890"
- >
 
  <p class="small">
- Your number will only be used
- to deliver your photo.
+ Share your photo using AirDrop,
+ Messages or another available option.
  </p>
 
  <button
-  id="submitPhoneButton"
-  class="big"
-  onclick="submitPhone()"
+  id="nextButton"
+  class="big ghost"
+  onclick="resetBooth()"
  >
- Submit
+ Next Session
  </button>
 
- <div id="phoneStatus" class="status"></div>
-
- <button
-  id="backButton"
-  class="ghost"
-  onclick="show('delivery')"
- >
- Go Back
- </button>
-
-</section>
-
-
-<!-- THANK YOU SCREEN -->
-
-<section id="complete" class="screen">
-
- <div class="eyebrow">HAPPY HOLIDAYS</div>
-
- <h1>Merry Christmas!</h1>
-
- <p id="completeMessage">
- Thank you for joining us at
- </p>
-
- <h2>Breakfast with Santa</h2>
+ <div id="deliveryStatus" class="status"></div>
 
  <div class="subtitle">
  Broadstone Vintage Park
  </div>
 
- <button class="big" onclick="resetBooth()">
- Next Guest
- </button>
-
 </section>
 
 
-<!-- PHOTO CANVAS -->
-
 <canvas id="canvas" hidden></canvas>
 
-<!-- Hidden backend frames are created
-     automatically by JavaScript. -->
 
 <script>
 
@@ -498,11 +418,12 @@ input{
 const BACKEND_URL =
 'https://script.google.com/macros/s/AKfycbznEtIzyegB0r2ShaIu0fjtrK_x9ykUp8uLOcLIEY4d9MHSduJT3MVr5o4YWoAIkuqJ/exec';
 
-const WIDTH = 1200;
-const HEIGHT = 1800;
+const WIDTH = 1000;
+const HEIGHT = 1500;
+const JPEG_QUALITY = 0.85;
 
-const MAX_ATTEMPTS = 3;
-const REQUEST_TIMEOUT = 30000;
+const REQUEST_TIMEOUT = 20000;
+const RETRY_DELAY = 30000;
 
 const video = document.getElementById('video');
 const overlay = document.getElementById('overlay');
@@ -511,15 +432,19 @@ const canvas = document.getElementById('canvas');
 let stream = null;
 let photoData = null;
 let photoId = null;
+let photoFile = null;
 
 let countdownTimer = null;
 let flashTimer = null;
-
 let sessionVersion = 0;
 
-let photoSaved = false;
-let savingPhoto = false;
-let savingPhone = false;
+let keepingPhoto = false;
+let sharingPhoto = false;
+let backupFailed = false;
+
+let database = null;
+let processingQueue = false;
+let queueTimer = null;
 
 const pendingRequests = new Map();
 
@@ -582,15 +507,6 @@ async function startCamera(){
  stopCamera();
 
  try{
-
-  if(!navigator.mediaDevices ||
-     !navigator.mediaDevices.getUserMedia){
-
-   throw new Error(
-    'Please open this website in Safari.'
-   );
-
-  }
 
   const newStream =
   await navigator.mediaDevices.getUserMedia({
@@ -738,12 +654,16 @@ function capturePhoto(){
  );
 
  photoData = canvas.toDataURL(
-  'image/jpeg',0.92
+  'image/jpeg',
+  JPEG_QUALITY
  );
 
  photoId = crypto.randomUUID();
 
- photoSaved = false;
+ photoFile = makePhotoFile(
+  photoData,
+  photoId
+ );
 
  document.getElementById('reviewPhoto')
  .src = photoData;
@@ -770,48 +690,289 @@ function capturePhoto(){
 }
 
 
+function makePhotoFile(image,id){
+
+ const binary = atob(image.split(',')[1]);
+
+ const bytes = new Uint8Array(binary.length);
+
+ for(let i=0;i<binary.length;i++){
+
+  bytes[i] = binary.charCodeAt(i);
+
+ }
+
+ return new File(
+
+  [bytes],
+
+  'Breakfast-with-Santa-' + id + '.jpg',
+
+  {type:'image/jpeg'}
+
+ );
+
+}
+
+
 // ======================================
-// RETAKE OR KEEP PHOTO
+// RETAKE
 // ======================================
 
 function retakePhoto(){
 
+ if(keepingPhoto)return;
+
  photoData = null;
  photoId = null;
- photoSaved = false;
+ photoFile = null;
 
  startCamera();
 
 }
 
 
-function keepPhoto(){
+// ======================================
+// LOCAL PHOTO BACKUP DATABASE
+// ======================================
 
- if(!photoData || !photoId)return;
+function openDatabase(){
 
- document.getElementById('finalPhoto')
- .src = photoData;
+ if(database){
 
- document.getElementById('doneButton')
- .disabled = true;
+  return Promise.resolve(database);
 
- document.getElementById('sendLaterButton')
- .disabled = true;
+ }
 
- document.getElementById('retryPhotoButton')
- .hidden = true;
+ return new Promise((resolve,reject)=>{
 
- show('delivery');
+  const request = indexedDB.open(
+   'BreakfastWithSantaBackups',
+   1
+  );
 
- // Save automatically without opening a tab.
+  request.onupgradeneeded = ()=>{
 
- savePhotoInBackground();
+   const db = request.result;
+
+   if(!db.objectStoreNames.contains('photos')){
+
+    db.createObjectStore(
+     'photos',
+     {keyPath:'photoId'}
+    );
+
+   }
+
+  };
+
+  request.onsuccess = ()=>{
+
+   database = request.result;
+
+   database.onversionchange = ()=>{
+
+    database.close();
+    database = null;
+
+   };
+
+   resolve(database);
+
+  };
+
+  request.onerror = ()=>{
+
+   reject(request.error);
+
+  };
+
+ });
+
+}
+
+
+async function storePhoto(record){
+
+ const db = await openDatabase();
+
+ return new Promise((resolve,reject)=>{
+
+  const transaction =
+  db.transaction('photos','readwrite');
+
+  transaction.objectStore('photos')
+  .put(record);
+
+  transaction.oncomplete = ()=>resolve();
+
+  transaction.onerror = ()=>
+  reject(transaction.error);
+
+  transaction.onabort = ()=>
+  reject(transaction.error);
+
+ });
+
+}
+
+
+async function getQueuedPhotos(){
+
+ const db = await openDatabase();
+
+ return new Promise((resolve,reject)=>{
+
+  const transaction =
+  db.transaction('photos','readonly');
+
+  const request =
+  transaction.objectStore('photos')
+  .getAll();
+
+  request.onsuccess = ()=>{
+
+   resolve(
+    request.result.sort(
+     (a,b)=>a.created-b.created
+    )
+   );
+
+  };
+
+  request.onerror = ()=>
+  reject(request.error);
+
+ });
+
+}
+
+
+async function removeQueuedPhoto(id){
+
+ const db = await openDatabase();
+
+ return new Promise((resolve,reject)=>{
+
+  const transaction =
+  db.transaction('photos','readwrite');
+
+  transaction.objectStore('photos')
+  .delete(id);
+
+  transaction.oncomplete = ()=>resolve();
+
+  transaction.onerror = ()=>
+  reject(transaction.error);
+
+  transaction.onabort = ()=>
+  reject(transaction.error);
+
+ });
 
 }
 
 
 // ======================================
-// HIDDEN BACKGROUND CONNECTION
+// KEEP PHOTO
+// ======================================
+
+async function keepPhoto(){
+
+ if(!photoData ||
+    !photoId ||
+    keepingPhoto){
+
+  return;
+
+ }
+
+ keepingPhoto = true;
+
+ document.getElementById('keepButton')
+ .disabled = true;
+
+ document.getElementById('finalPhoto')
+ .src = photoData;
+
+ document.getElementById('nextButton')
+ .disabled = true;
+
+ document.getElementById('shareButton')
+ .disabled = false;
+
+ document.getElementById('deliveryStatus')
+ .textContent = '';
+
+ backupFailed = false;
+
+ const record = {
+
+  photoId:photoId,
+
+  template:'vertical',
+
+  image:photoData,
+
+  created:Date.now()
+
+ };
+
+ show('delivery');
+
+ try{
+
+  // Save locally before allowing the
+  // next guest to begin.
+
+  await storePhoto(record);
+
+  // Cloud upload runs independently.
+
+  processQueue();
+
+ }catch(error){
+
+  backupFailed = true;
+
+  document.getElementById('deliveryStatus')
+  .textContent =
+  'Local backup unavailable. Please share this photo and ask an attendant before continuing.';
+
+  // Attempt direct upload as a fallback.
+
+  sendToBackend('savePhoto',record)
+  .then(()=>{
+
+   if(photoId === record.photoId){
+
+    backupFailed = false;
+
+    document.getElementById('deliveryStatus')
+    .textContent = '';
+
+   }
+
+  })
+  .catch(()=>{});
+
+ }finally{
+
+  keepingPhoto = false;
+
+  document.getElementById('keepButton')
+  .disabled = false;
+
+  document.getElementById('nextButton')
+  .disabled = false;
+
+ }
+
+}
+
+
+// ======================================
+// BACKGROUND GOOGLE CONNECTION
 // ======================================
 
 function sendToBackend(action,payload){
@@ -879,7 +1040,7 @@ function sendToBackend(action,payload){
 
    finishRequest(
     requestId,
-    new Error('Save confirmation timed out.')
+    new Error('Upload confirmation timed out.')
    );
 
   },REQUEST_TIMEOUT);
@@ -948,17 +1109,34 @@ function finishRequest(requestId,error,data){
 
 
 // ======================================
-// BACKEND CONFIRMATION
+// GOOGLE SAVE CONFIRMATION
 // ======================================
 
 window.addEventListener('message',event=>{
 
+ let hostname;
+
+ try{
+
+  const origin = new URL(event.origin);
+
+  if(origin.protocol !== 'https:')return;
+
+  hostname = origin.hostname;
+
+ }catch(error){
+
+  return;
+
+ }
+
  const trustedOrigin =
 
- event.origin === 'https://script.google.com' ||
+ hostname === 'script.google.com' ||
 
- /^https:\/\/[a-zA-Z0-9-]+-script\.googleusercontent\.com$/
- .test(event.origin);
+ hostname === 'script.googleusercontent.com' ||
+
+ hostname.endsWith('-script.googleusercontent.com');
 
  if(!trustedOrigin)return;
 
@@ -1010,364 +1188,249 @@ window.addEventListener('message',event=>{
 
 
 // ======================================
-// AUTOMATIC RETRIES
+// BACKGROUND UPLOAD QUEUE
 // ======================================
 
-function wait(ms){
+async function updateQueueStatus(){
 
- return new Promise(resolve=>{
-  setTimeout(resolve,ms);
- });
+ const status =
+ document.getElementById('queueStatus');
+
+ try{
+
+  const photos = await getQueuedPhotos();
+
+  if(photos.length === 0){
+
+   status.textContent =
+   'All queued photos synced';
+
+  }else{
+
+   status.textContent =
+
+   photos.length +
+
+   (photos.length === 1
+    ? ' photo pending upload'
+    : ' photos pending upload');
+
+  }
+
+ }catch(error){
+
+  status.textContent =
+  'Local backup storage unavailable';
+
+ }
 
 }
 
 
-async function sendWithRetry(action,payload){
+function scheduleQueue(delay){
 
- let lastError;
+ clearTimeout(queueTimer);
 
- for(let attempt=1;
-     attempt<=MAX_ATTEMPTS;
-     attempt++){
+ queueTimer = setTimeout(
+  processQueue,
+  delay
+ );
 
-  try{
+}
 
-   return await sendToBackend(
-    action,
-    payload
-   );
 
-  }catch(error){
+async function processQueue(){
 
-   lastError = error;
+ if(processingQueue)return;
 
-   if(attempt < MAX_ATTEMPTS){
+ processingQueue = true;
 
-    await wait(1500 * attempt);
+ let retryNeeded = false;
+
+ try{
+
+  const photos = await getQueuedPhotos();
+
+  for(const record of photos){
+
+   try{
+
+    await sendToBackend(
+     'savePhoto',
+     record
+    );
+
+    // Only remove local backup after
+    // Google confirms a successful save.
+
+    await removeQueuedPhoto(
+     record.photoId
+    );
+
+    await updateQueueStatus();
+
+   }catch(error){
+
+    retryNeeded = true;
+
+    console.warn(
+     'Photo remains in local backup queue.'
+    );
+
+    break;
 
    }
 
   }
 
- }
-
- throw lastError;
-
-}
-
-
-// ======================================
-// SAVE PHOTO TO DRIVE AND SHEETS
-// ======================================
-
-async function savePhotoInBackground(){
-
- if(!photoData ||
-    !photoId ||
-    savingPhoto ||
-    photoSaved){
-
-  return;
-
- }
-
- savingPhoto = true;
-
- const version = sessionVersion;
-
- const status =
- document.getElementById('uploadStatus');
-
- const retry =
- document.getElementById('retryPhotoButton');
-
- status.textContent = 'Saving your photo...';
-
- retry.hidden = true;
-
- try{
-
-  await sendWithRetry('savePhoto',{
-
-   photoId:photoId,
-
-   template:'vertical',
-
-   image:photoData
-
-  });
-
-  if(version !== sessionVersion)return;
-
-  photoSaved = true;
-
-  status.textContent = 'Your photo is saved!';
-
-  document.getElementById('doneButton')
-  .disabled = false;
-
-  document.getElementById('sendLaterButton')
-  .disabled = false;
-
  }catch(error){
 
-  if(version !== sessionVersion)return;
-
-  status.textContent =
-  'Unable to confirm your photo was saved. Please retry or ask an attendant.';
-
-  retry.hidden = false;
+  retryNeeded = true;
 
  }finally{
 
-  if(version === sessionVersion){
+  processingQueue = false;
 
-   savingPhoto = false;
+  await updateQueueStatus();
 
-  }
+  // Check again for newly added photos.
+
+  scheduleQueue(
+   retryNeeded ? RETRY_DELAY : 5000
+  );
 
  }
 
 }
 
 
-// ======================================
-// DOWNLOAD NOW
-// ======================================
+window.addEventListener('online',()=>{
 
-async function downloadPhoto(){
+ processQueue();
 
- if(!photoData)return;
+});
 
- const filename =
- 'Breakfast-with-Santa-' + photoId + '.jpg';
 
- try{
+document.addEventListener(
+ 'visibilitychange',
+ ()=>{
 
-  const base64 = photoData.split(',')[1];
+  if(!document.hidden){
 
-  const binary = atob(base64);
-
-  const bytes =
-  new Uint8Array(binary.length);
-
-  for(let i=0;i<binary.length;i++){
-
-   bytes[i] = binary.charCodeAt(i);
+   processQueue();
 
   }
 
-  const blob = new Blob(
+ }
+);
 
-   [bytes],
 
-   {type:'image/jpeg'}
+// ======================================
+// SEND TO PHONE
+// ======================================
 
-  );
+async function sendToPhone(){
 
-  const file = new File(
+ if(!photoFile || sharingPhoto)return;
 
-   [blob],
+ sharingPhoto = true;
 
-   filename,
+ const button =
+ document.getElementById('shareButton');
 
-   {type:'image/jpeg'}
+ button.disabled = true;
 
-  );
+ const file = photoFile;
+
+ try{
 
   if(navigator.share &&
      navigator.canShare &&
      navigator.canShare({files:[file]})){
 
-   try{
+   await navigator.share({
 
-    await navigator.share({
+    files:[file],
 
-     files:[file],
+    title:'Breakfast with Santa'
 
-     title:'Breakfast with Santa'
+   });
 
-    });
+  }else{
 
-    return;
+   downloadFile(file);
 
-   }catch(error){
-
-    if(error.name === 'AbortError')return;
-
-   }
+   document.getElementById('deliveryStatus')
+   .textContent =
+   'Photo downloaded to this device.';
 
   }
 
-  const url = URL.createObjectURL(blob);
-
-  const link = document.createElement('a');
-
-  link.href = url;
-
-  link.download = filename;
-
-  document.body.appendChild(link);
-
-  link.click();
-
-  link.remove();
-
-  setTimeout(()=>{
-
-   URL.revokeObjectURL(url);
-
-  },60000);
-
  }catch(error){
 
-  alert(
-   'Unable to download. Please ask an attendant.'
-  );
+  if(error.name !== 'AbortError'){
 
- }
+   document.getElementById('deliveryStatus')
+   .textContent =
+   'Unable to share. Please try again.';
 
-}
-
-
-// ======================================
-// SEND LATER
-// ======================================
-
-function openPhoneScreen(){
-
- if(!photoSaved)return;
-
- document.getElementById('phoneNumber')
- .value = '';
-
- document.getElementById('phoneStatus')
- .textContent = '';
-
- document.getElementById('submitPhoneButton')
- .disabled = false;
-
- document.getElementById('backButton')
- .disabled = false;
-
- show('phone');
-
-}
-
-
-async function submitPhone(){
-
- if(!photoSaved || savingPhone)return;
-
- let phone =
- document.getElementById('phoneNumber')
- .value.replace(/\D/g,'');
-
- const status =
- document.getElementById('phoneStatus');
-
- const button =
- document.getElementById('submitPhoneButton');
-
- const back =
- document.getElementById('backButton');
-
- if(phone.length === 11 &&
-    phone.startsWith('1')){
-
-  phone = phone.substring(1);
-
- }
-
- if(phone.length !== 10){
-
-  status.textContent =
-  'Please enter a valid 10-digit phone number.';
-
-  return;
-
- }
-
- savingPhone = true;
-
- const version = sessionVersion;
-
- button.disabled = true;
-
- back.disabled = true;
-
- status.textContent =
- 'Saving your delivery request...';
-
- try{
-
-  await sendWithRetry('savePhoneNumber',{
-
-   photoId:photoId,
-
-   phone:phone
-
-  });
-
-  if(version !== sessionVersion)return;
-
-  document.getElementById('completeMessage')
-  .textContent =
-  'Your photo delivery request has been received!';
-
-  document.getElementById('phoneNumber')
-  .value = '';
-
-  show('complete');
-
- }catch(error){
-
-  if(version !== sessionVersion)return;
-
-  status.textContent =
-  'Unable to confirm your request. Please try again.';
+  }
 
  }finally{
 
-  if(version === sessionVersion){
+  sharingPhoto = false;
 
-   savingPhone = false;
-
-   button.disabled = false;
-
-   back.disabled = false;
-
-  }
+  button.disabled = false;
 
  }
 
 }
 
 
-// ======================================
-// FINISH SESSION
-// ======================================
+function downloadFile(file){
 
-function finishSession(){
+ const url = URL.createObjectURL(file);
 
- if(!photoSaved)return;
+ const link = document.createElement('a');
 
- document.getElementById('completeMessage')
- .textContent =
- 'Thank you for joining us at';
+ link.href = url;
 
- show('complete');
+ link.download = file.name;
+
+ document.body.appendChild(link);
+
+ link.click();
+
+ link.remove();
+
+ setTimeout(()=>{
+
+  URL.revokeObjectURL(url);
+
+ },60000);
 
 }
 
 
 // ======================================
-// RESET FOR NEXT GUEST
+// NEXT SESSION
 // ======================================
 
 function resetBooth(){
 
- if(savingPhoto || savingPhone)return;
+ if(keepingPhoto || sharingPhoto)return;
+
+ if(backupFailed){
+
+  const proceed = confirm(
+
+   'This photo has no confirmed backup. Make sure it has been shared or saved before starting another session. Continue?'
+
+  );
+
+  if(!proceed)return;
+
+ }
 
  sessionVersion++;
 
@@ -1385,17 +1448,9 @@ function resetBooth(){
 
  photoId = null;
 
- photoSaved = false;
+ photoFile = null;
 
- savingPhoto = false;
-
- savingPhone = false;
-
- document.getElementById('phoneNumber')
- .value = '';
-
- document.getElementById('phoneStatus')
- .textContent = '';
+ backupFailed = false;
 
  document.getElementById('countdown')
  .textContent = '';
@@ -1409,23 +1464,20 @@ function resetBooth(){
  document.getElementById('finalPhoto')
  .removeAttribute('src');
 
- document.getElementById('retryPhotoButton')
- .hidden = true;
-
- document.getElementById('doneButton')
- .disabled = true;
-
- document.getElementById('sendLaterButton')
- .disabled = true;
-
- document.getElementById('uploadStatus')
- .textContent = 'Saving your photo...';
+ document.getElementById('deliveryStatus')
+ .textContent = '';
 
  canvas.width = 1;
 
  canvas.height = 1;
 
+ // Background uploads are NOT cancelled.
+
  show('welcome');
+
+ updateQueueStatus();
+
+ processQueue();
 
 }
 
@@ -1437,7 +1489,9 @@ function resetBooth(){
 function getHelp(){
 
  alert(
+
   'Please ask a Broadstone Vintage Park event attendant for assistance.'
+
  );
 
 }
@@ -1471,7 +1525,27 @@ for(let i=0;i<24;i++){
 
 }
 
+
+// ======================================
+// START BACKGROUND QUEUE
+// ======================================
+
+updateQueueStatus();
+
+processQueue();
+
 </script>
 
 </body>
 </html>
+
+
+
+
+
+
+ 
+
+  
+
+
